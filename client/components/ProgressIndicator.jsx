@@ -10,20 +10,18 @@ export function ProgressIndicator({ loading, currentStep, numIterations }) {
   };
 
   return (
-    <div className="glass-card border border-blue-200 rounded-xl p-6 animate-fade-in-up">
+    <div className="border border-blue-200 rounded-lg p-3 bg-blue-50 animate-fade-in-up">
       <div className="flex items-center">
-        <div className="flex-shrink-0">
-          <LoadingSpinner className="h-6 w-6 text-blue-500" />
-        </div>
-        <div className="ml-4">
-          <h3 className="text-lg font-semibold text-blue-800">Processing</h3>
-          <div className="mt-2 text-blue-700">
-            <span className="step-indicator">
+        <LoadingSpinner className="h-4 w-4 text-blue-500 flex-shrink-0" />
+        <div className="ml-2">
+          <h3 className="text-sm font-semibold text-blue-800">Processing</h3>
+          <div className="mt-1 text-blue-700 text-xs">
+            <div className="step-indicator-compact">
               Step {currentStep} of {numIterations}
-            </span>
-            <span className="ml-3">
+            </div>
+            <div className="mt-1">
               {getStepMessage()}
-            </span>
+            </div>
           </div>
         </div>
       </div>

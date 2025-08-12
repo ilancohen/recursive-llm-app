@@ -6,8 +6,9 @@ export function useRecursiveLoop() {
   const [loading, setLoading] = useState(false);
   const [currentStep, setCurrentStep] = useState(0);
   const [error, setError] = useState(null);
+  const [currentOperation, setCurrentOperation] = useState(null); // 'generating-image' | 'analyzing-image' | null
 
-  const startLoop = async (inputText, numIterations) => {
+  const startLoop = async (inputText, numIterations, promptType) => {
     if (!inputText.trim()) {
       setError(MESSAGES.EMPTY_PROMPT_ERROR);
       return;
@@ -23,6 +24,7 @@ export function useRecursiveLoop() {
     try {
       // Initial step: Text → Image
       setCurrentStep(0);
+      setCurrentOperation('generating-image');
       logEntries.push(`Initial step: Prompt: ${currentText}`);
       logEntries.push(`Initial step: Generating image...`);
       setLogs([...logEntries]);
@@ -47,8 +49,14 @@ export function useRecursiveLoop() {
         throw new Error(MESSAGES.NO_IMAGE_URL_ERROR);
       }
 
-      logEntries.push(`Initial step: Image created:`);
-      logEntries.push(<img key={`img-initial`} src={currentImageUrl} alt="Generated" className={CSS_CLASSES.GENERATED_IMAGE} />);
+      logEntries.push(`Initial step: Image created (${initialImageData.model}):`);
+      logEntries.push({
+        type: 'image',
+        element: <img key={`img-initial`} src={currentImageUrl} alt="Generated" className={CSS_CLASSES.GENERATED_IMAGE} />,
+        model: initialImageData.model,
+        apiName: initialImageData.apiName
+      });
+      setCurrentOperation(null);
       setLogs([...logEntries]);
 
       // Now do the iterations: Image → Text → Image
@@ -56,6 +64,7 @@ export function useRecursiveLoop() {
         setCurrentStep(i + 1);
         
         // Image-to-Text call
+        setCurrentOperation('analyzing-image');
         logEntries.push(`Iteration ${i + 1}: Analyzing image...`);
         setLogs([...logEntries]);
 
@@ -64,7 +73,7 @@ export function useRecursiveLoop() {
           headers: {
             "Content-Type": "application/json"
           },
-          body: JSON.stringify({ imageUrl: currentImageUrl })
+          body: JSON.stringify({ imageUrl: currentImageUrl, promptType })
         });
 
         if (!captionResp.ok) {
@@ -75,10 +84,18 @@ export function useRecursiveLoop() {
         const captionData = await captionResp.json();
         const caption = captionData?.caption || MESSAGES.NO_CAPTION_FALLBACK;
 
-        logEntries.push(`Iteration ${i + 1}: Caption: ${caption}`);
+        logEntries.push({
+          type: 'caption',
+          step: `Iteration ${i + 1}`,
+          caption: caption,
+          model: captionData.model,
+          apiName: captionData.apiName
+        });
+        setCurrentOperation(null);
         setLogs([...logEntries]);
 
         // Text-to-Image call
+        setCurrentOperation('generating-image');
         logEntries.push(`Iteration ${i + 1}: Generating new image...`);
         setLogs([...logEntries]);
         
@@ -102,8 +119,14 @@ export function useRecursiveLoop() {
           throw new Error(MESSAGES.NO_IMAGE_URL_ERROR);
         }
 
-        logEntries.push(`Iteration ${i + 1}: New image created:`);
-        logEntries.push(<img key={`img-${i}`} src={currentImageUrl} alt="Generated" className={CSS_CLASSES.GENERATED_IMAGE} />);
+        logEntries.push(`Iteration ${i + 1}: New image created (${imageData.model}):`);
+        logEntries.push({
+          type: 'image',
+          element: <img key={`img-${i}`} src={currentImageUrl} alt="Generated" className={CSS_CLASSES.GENERATED_IMAGE} />,
+          model: imageData.model,
+          apiName: imageData.apiName
+        });
+        setCurrentOperation(null);
         setLogs([...logEntries]);
       }
 
@@ -116,6 +139,7 @@ export function useRecursiveLoop() {
 
     setLoading(false);
     setCurrentStep(0);
+    setCurrentOperation(null);
   };
 
   const reset = () => {
@@ -123,12 +147,14 @@ export function useRecursiveLoop() {
     setError(null);
     setCurrentStep(0);
     setLoading(false);
+    setCurrentOperation(null);
   };
 
   return {
     logs,
     loading,
     currentStep,
+    currentOperation,
     error,
     startLoop,
     reset

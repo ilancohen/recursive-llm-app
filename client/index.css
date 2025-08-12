@@ -123,6 +123,19 @@ body {
   box-shadow: 0 4px 15px rgba(102, 126, 234, 0.3);
 }
 
+/* Compact step indicator for sidebar */
+.step-indicator-compact {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 8px;
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  color: white;
+  border-radius: 12px;
+  font-weight: 600;
+  font-size: 10px;
+  box-shadow: 0 2px 8px rgba(102, 126, 234, 0.3);
+}
+
 /* Error and success states */
 .error-glow {
   box-shadow: 0 0 20px rgba(239, 68, 68, 0.3);
@@ -130,4 +143,22 @@ body {
 
 .success-glow {
   box-shadow: 0 0 20px rgba(34, 197, 94, 0.3);
+}
+
+/* Skeleton animations */
+@keyframes shimmer {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(100%);
+  }
+}
+
+.animate-shimmer {
+  animation: shimmer 2s infinite;
+}
+
+.bg-size-200 {
+  background-size: 200% 100%;
 }

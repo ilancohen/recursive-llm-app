@@ -29,8 +29,12 @@ app.post('/text-to-image', async (req, res) => {
   }
 
   try {
-    const imageFilename = await processTextToImage(prompt);
-    res.send({ imageUrl: `/outputs/${imageFilename}` });
+    const imageResult = await processTextToImage(prompt);
+    res.send({ 
+      imageUrl: `/outputs/${imageResult.filename}`,
+      model: imageResult.model,
+      apiName: imageResult.apiName
+    });
   } catch (error) {
     console.error('Error generating image:', error);
     res.status(500).send({ 
@@ -41,7 +45,7 @@ app.post('/text-to-image', async (req, res) => {
 });
 
 app.post('/image-to-text', async (req, res) => {
-  const { imageUrl } = req.body;
+  const { imageUrl, promptType } = req.body;
   
   if (!imageUrl) {
     return res.status(400).send({ error: 'Image URL is required' });
@@ -51,17 +55,23 @@ app.post('/image-to-text', async (req, res) => {
     const localPath = path.resolve(`./public/outputs/${path.basename(imageUrl)}`);
     console.log(`Processing image-to-text for: ${localPath}`);
     
-    const caption = await processImageToText(localPath);
+    const captionResult = await processImageToText(localPath, promptType);
     
     // Handle fallback responses gracefully
-    if (caption.includes('Unable to analyze image')) {
+    if (captionResult.caption.includes('Unable to analyze image')) {
       res.status(503).send({ 
         error: 'Image analysis temporarily unavailable',
         caption: 'a computer generated image',
+        model: captionResult.model,
+        apiName: captionResult.apiName,
         details: 'Model is initializing or unavailable. Using fallback caption.'
       });
     } else {
-      res.send({ caption });
+      res.send({ 
+        caption: captionResult.caption,
+        model: captionResult.model,
+        apiName: captionResult.apiName
+      });
     }
   } catch (error) {
     console.error('Error processing image:', error);
@@ -72,6 +82,8 @@ app.post('/image-to-text', async (req, res) => {
     res.status(503).send({ 
       error: 'Failed to process image', 
       caption: fallbackCaption,
+      model: 'Fallback model',
+      apiName: 'fallback',
       details: error.message,
       fallback: true
     });
